@@ -1,6 +1,90 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 王学鑫（pricing-query）的 MyBatis Mapper XML 放在这里，namespace 对应整体工程的 mapper 接口。 -->
 <mapper namespace="com.hotel.pricingquery.mapper.PricingQueryMapper">
+
+    <select id="listRules" resultType="com.hotel.pricingquery.entity.PricingQueryEntities$PriceRule">
+        SELECT pr.rule_id, pr.room_type_id, t.type_name AS room_type_name,
+               pr.start_date, pr.end_date, pr.member_level, pr.nightly_price, pr.priority
+        FROM price_rule pr JOIN room_type t ON t.room_type_id = pr.room_type_id
+        <where>
+            <if test="roomTypeId != null">pr.room_type_id = #{roomTypeId}</if>
+        </where>
+        ORDER BY pr.room_type_id, pr.start_date, pr.priority DESC
+    </select>
+    <insert id="insertRule" useGeneratedKeys="true" keyProperty="ruleId">
+        INSERT INTO price_rule (room_type_id, start_date, end_date, member_level, nightly_price, priority)
+        VALUES (#{roomTypeId}, #{startDate}, #{endDate}, #{memberLevel}, #{nightlyPrice}, #{priority})
+    </insert>
+    <update id="updateRule">
+        UPDATE price_rule SET room_type_id = #{roomTypeId}, start_date = #{startDate},
+               end_date = #{endDate}, member_level = #{memberLevel},
+               nightly_price = #{nightlyPrice}, priority = #{priority}
+        WHERE rule_id = #{ruleId}
+    </update>
+    <delete id="deleteRule">DELETE FROM price_rule WHERE rule_id = #{ruleId}</delete>
+
+    <select id="findRoomTypeName" resultType="java.lang.String">
+        SELECT type_name FROM room_type WHERE room_type_id = #{roomTypeId}
+    </select>
+    <select id="findMemberRulePrice" resultType="java.math.BigDecimal">
+        SELECT nightly_price FROM price_rule
+        WHERE room_type_id = #{roomTypeId} AND member_level = #{memberLevel}
+          AND start_date &lt;= #{date} AND end_date &gt;= #{date}
+        ORDER BY priority DESC, rule_id DESC LIMIT 1
+    </select>
+    <select id="findGeneralRulePrice" resultType="java.math.BigDecimal">
+        SELECT nightly_price FROM price_rule
+        WHERE room_type_id = #{roomTypeId} AND member_level IS NULL
+          AND start_date &lt;= #{date} AND end_date &gt;= #{date}
+        ORDER BY priority DESC, rule_id DESC LIMIT 1
+    </select>
+    <select id="findBasePrice" resultType="java.math.BigDecimal">
+        SELECT base_price FROM room_type WHERE room_type_id = #{roomTypeId}
+    </select>
+
+    <sql id="staySelect">
+        SELECT ci.check_in_id, ci.customer_id, c.name AS customer_name,
+               ci.check_in_time, ci.expected_check_out, ci.actual_check_out,
+               ci.status, ci.settlement_amount,
+               (SELECT GROUP_CONCAT(DISTINCT r.room_no ORDER BY r.room_no SEPARATOR ',')
+                  FROM room_use ru JOIN room r ON r.room_id = ru.room_id
+                 WHERE ru.check_in_id = ci.check_in_id) AS room_nos
+        FROM check_in ci JOIN customer c ON c.customer_id = ci.customer_id
+    </sql>
+
+    <select id="listStayHistory" resultType="com.hotel.pricingquery.entity.PricingQueryEntities$StayHistory">
+        <include refid="staySelect"/>
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (c.name LIKE CONCAT('%', #{keyword}, '%') OR c.phone LIKE CONCAT('%', #{keyword}, '%'))
+            </if>
+            <if test="customerId != null">AND ci.customer_id = #{customerId}</if>
+            <if test="start != null">AND ci.check_in_time &gt;= #{start}</if>
+            <if test="end != null">AND ci.check_in_time &lt; #{end}</if>
+        </where>
+        ORDER BY ci.check_in_time DESC
+    </select>
+
+    <select id="listCurrentGuests" resultType="com.hotel.pricingquery.entity.PricingQueryEntities$StayHistory">
+        <include refid="staySelect"/>
+        WHERE ci.status = 'STAYING'
+        <if test="keyword != null and keyword != ''">
+            AND (c.name LIKE CONCAT('%', #{keyword}, '%') OR c.phone LIKE CONCAT('%', #{keyword}, '%'))
+        </if>
+        ORDER BY ci.check_in_time
+    </select>
+
+    <select id="countEnabledRooms" resultType="int">
+        SELECT COUNT(*) FROM room WHERE status = 'ENABLED'
+    </select>
+
+    <select id="sumOccupiedRoomNights" resultType="java.lang.Long">
+        SELECT COALESCE(SUM(GREATEST(0, DATEDIFF(
+            LEAST(COALESCE(DATE(ru.end_time), #{end}), #{end}),
+            GREATEST(DATE(ru.start_time), #{start})))), 0)
+        FROM room_use ru
+        WHERE DATE(ru.start_time) &lt; #{end}
+          AND (ru.end_time IS NULL OR DATE(ru.end_time) &gt; #{start})
+    </select>
 </mapper>
