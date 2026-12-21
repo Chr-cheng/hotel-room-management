@@ -18,6 +18,8 @@ public interface FrontDeskMapper {
     List<CheckIn> listCheckIns(@Param("status") String status, @Param("keyword") String keyword);
     CheckIn findCheckIn(@Param("checkInId") Long checkInId);
     int insertCheckIn(CheckIn checkIn);
+    int countCustomer(@Param("customerId") Long customerId);
+
     int insertGuest(@Param("checkInId") Long checkInId, @Param("customerId") Long customerId);
     int markReservationCheckedIn(@Param("reservationId") Long reservationId);
     String findReservationStatus(@Param("reservationId") Long reservationId);

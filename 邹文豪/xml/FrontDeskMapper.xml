@@ -33,6 +33,9 @@
         INSERT INTO check_in (customer_id, reservation_id, check_in_time, expected_check_out, status)
         VALUES (#{customerId}, #{reservationId}, #{checkInTime}, #{expectedCheckOut}, 'STAYING')
     </insert>
+    <select id="countCustomer" resultType="int">
+        SELECT COUNT(*) FROM customer WHERE customer_id = #{customerId}
+    </select>
     <insert id="insertGuest">
         INSERT IGNORE INTO check_in_guest (check_in_id, customer_id) VALUES (#{checkInId}, #{customerId})
     </insert>
