@@ -1,6 +1,152 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 赵欣怡（basic-data）的 MyBatis Mapper XML 放在这里，namespace 对应整体工程的 mapper 接口。 -->
 <mapper namespace="com.hotel.basicdata.mapper.BasicDataMapper">
+
+    <select id="listUsers" resultType="com.hotel.basicdata.entity.SysUser">
+        SELECT user_id, username, real_name, phone, status FROM sys_user
+        <where>
+            <if test="keyword != null and keyword != ''">
+                username LIKE CONCAT('%', #{keyword}, '%')
+                OR real_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY user_id
+    </select>
+    <select id="findUserById" resultType="com.hotel.basicdata.entity.SysUser">
+        SELECT user_id, username, password_hash, real_name, phone, status
+        FROM sys_user WHERE user_id = #{userId}
+    </select>
+    <insert id="insertUser" useGeneratedKeys="true" keyProperty="userId">
+        INSERT INTO sys_user (username, password_hash, real_name, phone)
+        VALUES (#{username}, #{passwordHash}, #{realName}, #{phone})
+    </insert>
+    <update id="updateUser">
+        UPDATE sys_user SET username = #{username}, real_name = #{realName}, phone = #{phone}
+        <if test="passwordHash != null">, password_hash = #{passwordHash}</if>
+        WHERE user_id = #{userId}
+    </update>
+    <update id="updateUserStatus">
+        UPDATE sys_user SET status = #{status} WHERE user_id = #{userId}
+    </update>
+    <select id="listUserRoleIds" resultType="java.lang.Long">
+        SELECT role_id FROM user_role WHERE user_id = #{userId} ORDER BY role_id
+    </select>
+    <delete id="deleteUserRoles">DELETE FROM user_role WHERE user_id = #{userId}</delete>
+    <insert id="insertUserRole">
+        INSERT INTO user_role (user_id, role_id) VALUES (#{userId}, #{roleId})
+    </insert>
+
+    <select id="listRoles" resultType="com.hotel.basicdata.entity.Role">
+        SELECT role_id, role_name, description FROM role ORDER BY role_id
+    </select>
+    <insert id="insertRole" useGeneratedKeys="true" keyProperty="roleId">
+        INSERT INTO role (role_name, description) VALUES (#{roleName}, #{description})
+    </insert>
+    <update id="updateRole">
+        UPDATE role SET role_name = #{roleName}, description = #{description} WHERE role_id = #{roleId}
+    </update>
+    <select id="listRolePermissionIds" resultType="java.lang.Long">
+        SELECT permission_id FROM role_permission WHERE role_id = #{roleId} ORDER BY permission_id
+    </select>
+    <delete id="deleteRolePermissions">DELETE FROM role_permission WHERE role_id = #{roleId}</delete>
+    <insert id="insertRolePermission">
+        INSERT INTO role_permission (role_id, permission_id) VALUES (#{roleId}, #{permissionId})
+    </insert>
+
+    <select id="listPermissions" resultType="com.hotel.basicdata.entity.Permission">
+        SELECT permission_id, permission_name, permission_code FROM permission ORDER BY permission_id
+    </select>
+    <insert id="insertPermission" useGeneratedKeys="true" keyProperty="permissionId">
+        INSERT INTO permission (permission_name, permission_code) VALUES (#{permissionName}, #{permissionCode})
+    </insert>
+    <update id="updatePermission">
+        UPDATE permission SET permission_name = #{permissionName}, permission_code = #{permissionCode}
+        WHERE permission_id = #{permissionId}
+    </update>
+
+    <select id="listCustomers" resultType="com.hotel.basicdata.entity.Customer">
+        SELECT customer_id, name, phone, id_card_no, member_level FROM customer
+        <where>
+            <if test="keyword != null and keyword != ''">
+                name LIKE CONCAT('%', #{keyword}, '%') OR phone LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY customer_id
+    </select>
+    <insert id="insertCustomer" useGeneratedKeys="true" keyProperty="customerId">
+        INSERT INTO customer (name, phone, id_card_no, member_level)
+        VALUES (#{name}, #{phone}, #{idCardNo}, #{memberLevel})
+    </insert>
+    <update id="updateCustomer">
+        UPDATE customer SET name = #{name}, phone = #{phone}, id_card_no = #{idCardNo},
+               member_level = #{memberLevel}
+        WHERE customer_id = #{customerId}
+    </update>
+
+    <select id="listRoomTypes" resultType="com.hotel.basicdata.entity.RoomType">
+        SELECT room_type_id, type_name, base_price, capacity, status FROM room_type
+        <where>
+            <if test="keyword != null and keyword != ''">
+                type_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY room_type_id
+    </select>
+    <insert id="insertRoomType" useGeneratedKeys="true" keyProperty="roomTypeId">
+        INSERT INTO room_type (type_name, base_price, capacity) VALUES (#{typeName}, #{basePrice}, #{capacity})
+    </insert>
+    <update id="updateRoomType">
+        UPDATE room_type SET type_name = #{typeName}, base_price = #{basePrice}, capacity = #{capacity}
+        WHERE room_type_id = #{roomTypeId}
+    </update>
+    <update id="updateRoomTypeStatus">
+        UPDATE room_type SET status = #{status} WHERE room_type_id = #{roomTypeId}
+    </update>
+
+    <select id="listRooms" resultType="com.hotel.basicdata.entity.Room">
+        SELECT r.room_id, r.room_no, r.floor, r.room_type_id, t.type_name AS room_type_name,
+               r.clean_status, r.status
+        FROM room r JOIN room_type t ON t.room_type_id = r.room_type_id
+        <where>
+            <if test="keyword != null and keyword != ''">r.room_no LIKE CONCAT('%', #{keyword}, '%')</if>
+            <if test="roomTypeId != null">AND r.room_type_id = #{roomTypeId}</if>
+            <if test="cleanStatus != null and cleanStatus != ''">AND r.clean_status = #{cleanStatus}</if>
+            <if test="status != null and status != ''">AND r.status = #{status}</if>
+        </where>
+        ORDER BY r.room_no
+    </select>
+    <insert id="insertRoom" useGeneratedKeys="true" keyProperty="roomId">
+        INSERT INTO room (room_no, floor, room_type_id) VALUES (#{roomNo}, #{floor}, #{roomTypeId})
+    </insert>
+    <update id="updateRoom">
+        UPDATE room SET room_no = #{roomNo}, floor = #{floor}, room_type_id = #{roomTypeId}
+        WHERE room_id = #{roomId}
+    </update>
+    <update id="updateRoomStatus">
+        UPDATE room SET status = #{status} WHERE room_id = #{roomId}
+    </update>
+    <update id="updateRoomCleanStatus">
+        UPDATE room SET clean_status = #{cleanStatus} WHERE room_id = #{roomId}
+    </update>
+
+    <select id="listGoods" resultType="com.hotel.basicdata.entity.Goods">
+        SELECT goods_id, goods_name, sale_price, stock_qty, status FROM goods
+        <where>
+            <if test="keyword != null and keyword != ''">
+                goods_name LIKE CONCAT('%', #{keyword}, '%')
+            </if>
+        </where>
+        ORDER BY goods_id
+    </select>
+    <insert id="insertGoods" useGeneratedKeys="true" keyProperty="goodsId">
+        INSERT INTO goods (goods_name, sale_price, stock_qty) VALUES (#{goodsName}, #{salePrice}, #{stockQty})
+    </insert>
+    <update id="updateGoods">
+        UPDATE goods SET goods_name = #{goodsName}, sale_price = #{salePrice}, stock_qty = #{stockQty}
+        WHERE goods_id = #{goodsId}
+    </update>
+    <update id="updateGoodsStatus">
+        UPDATE goods SET status = #{status} WHERE goods_id = #{goodsId}
+    </update>
 </mapper>
