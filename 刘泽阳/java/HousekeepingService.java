@@ -38,6 +38,12 @@ public class HousekeepingService {
         if (!TASK_TYPES.contains(req.taskType())) {
             throw new BusinessException("任务类型不合法");
         }
+        if (mapper.countRoom(req.roomId()) == 0) {
+            throw new BusinessException(404, "客房不存在");
+        }
+        if (req.assigneeId() != null && mapper.countUser(req.assigneeId()) == 0) {
+            throw new BusinessException(404, "分派的员工不存在");
+        }
         HousekeepingTask task = new HousekeepingTask();
         task.setRoomId(req.roomId());
         task.setTaskType(req.taskType());

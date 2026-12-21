@@ -31,6 +31,8 @@ public interface StatisticsComplaintMapper {
                                    @Param("keyword") String keyword);
     Complaint findComplaint(@Param("complaintId") Long complaintId);
     int insertComplaint(Complaint complaint);
+    int countUser(@Param(\"userId\") Long userId);
+
     int handleComplaint(@Param("complaintId") Long complaintId,
                         @Param("handlerId") Long handlerId,
                         @Param("status") String status,

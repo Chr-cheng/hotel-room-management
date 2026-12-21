@@ -83,6 +83,9 @@
         VALUES (#{customerId}, #{checkInId}, #{roomId}, #{content}, 'PENDING')
     </insert>
 
+    <select id="countUser" resultType="int">
+        SELECT COUNT(*) FROM sys_user WHERE user_id = #{userId}
+    </select>
     <update id="handleComplaint">
         UPDATE complaint SET handler_id = #{handlerId}, status = #{status}, result = #{result},
                handled_at = CASE WHEN #{status} = 'DONE' THEN NOW() ELSE handled_at END

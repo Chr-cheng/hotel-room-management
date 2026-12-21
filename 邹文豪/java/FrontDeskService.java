@@ -70,8 +70,12 @@ public class FrontDeskService {
             mapper.markReservationCheckedIn(req.reservationId());
         }
         if (req.guestCustomerIds() != null) {
-            req.guestCustomerIds().forEach(guestId ->
-                    mapper.insertGuest(checkIn.getCheckInId(), guestId));
+            for (Long guestId : req.guestCustomerIds()) {
+                if (mapper.countCustomer(guestId) == 0) {
+                    throw new BusinessException(404, "同行住客不存在，顾客编号 " + guestId);
+                }
+                mapper.insertGuest(checkIn.getCheckInId(), guestId);
+            }
         }
         for (Long roomId : req.roomIds()) {
             assignRoom(checkIn.getCheckInId(), roomId, memberLevel, now);
