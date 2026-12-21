@@ -7,6 +7,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.validation.FieldError;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
+
+import java.time.DateTimeException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -73,6 +77,24 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ApiResult<Void> handleUnreadable(HttpMessageNotReadableException e) {
         return ApiResult.fail(400, "参数格式不正确，请检查日期等字段是否填写完整");
+    }
+
+    /** 查询参数类型错误（如 year=abc）返回 400。 */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ApiResult<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return ApiResult.fail(400, "参数格式不正确：" + e.getName());
+    }
+
+    /** 日期参数超出范围（如 month=13）返回 400。 */
+    @ExceptionHandler(DateTimeException.class)
+    public ApiResult<Void> handleDateTime(DateTimeException e) {
+        return ApiResult.fail(400, "日期参数不合法");
+    }
+
+    /** 接口不存在返回 404。 */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ApiResult<Void> handleNoResource(NoResourceFoundException e) {
+        return ApiResult.fail(404, "接口不存在");
     }
 
     @ExceptionHandler(Exception.class)

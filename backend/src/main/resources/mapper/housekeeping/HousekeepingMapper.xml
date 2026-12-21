@@ -32,6 +32,10 @@
         VALUES (#{roomId}, #{checkInId}, #{taskType}, #{taskDate}, 'PENDING', #{assigneeId})
     </insert>
 
+    <select id="countUser" resultType="int">
+        SELECT COUNT(*) FROM sys_user WHERE user_id = #{userId}
+    </select>
+
     <update id="assign">
         UPDATE housekeeping_task SET assignee_id = #{assigneeId}
         WHERE task_id = #{taskId} AND status != 'DONE'

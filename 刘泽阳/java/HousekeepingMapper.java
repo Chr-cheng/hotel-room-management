@@ -19,6 +19,8 @@ public interface HousekeepingMapper {
 
     int insertTask(HousekeepingTask task);
 
+    int countUser(@Param("userId") Long userId);
+
     int assign(@Param("taskId") Long taskId, @Param("assigneeId") Long assigneeId);
 
     int start(@Param("taskId") Long taskId);

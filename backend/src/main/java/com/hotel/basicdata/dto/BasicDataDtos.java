@@ -18,7 +18,7 @@ public final class BasicDataDtos {
 
     public record UserRequest(
             @NotBlank @Size(max = 50) String username,
-            @Size(min = 6, max = 100) String password,
+            @Pattern(regexp = "^$|^.{6,100}$", message = "密码至少 6 位") String password,
             @NotBlank @Size(max = 50) String realName,
             @Size(max = 20) String phone) {
     }

@@ -53,6 +53,9 @@ public class HousekeepingService {
 
     public void assign(Long taskId, Long assigneeId) {
         requireTask(taskId);
+        if (mapper.countUser(assigneeId) == 0) {
+            throw new BusinessException(404, "分派的员工不存在");
+        }
         if (mapper.assign(taskId, assigneeId) == 0) {
             throw new BusinessException("已完成任务不能再分派");
         }
