@@ -6,8 +6,8 @@
 
 ## 技术选型
 
-- 前端：Vue 3（组合式 API，`<script setup>` 写法）
-- 后端：Spring Boot + MyBatis
+- 前端：Vue 3.5（组合式 API，`<script setup>` 写法）+ Vite 8 + Vue Router，包管理器 pnpm 10
+- 后端：Spring Boot 3.4.4 + MyBatis（mybatis-spring-boot-starter 3.0.4），JDK 17，单工程分包
 - 数据库：MySQL 8
 
 ## 模块划分
@@ -23,7 +23,6 @@
 | 王学鑫 | `pricing-query` | 房间价格规则、入住历史查询、在店客人查询、入住率统计 |
 | 詹天润 | `statistics-complaint` | 房间状态与可入住空房查询、月 / 年营业额统计、顾客投诉处理 |
 | 全组共用 | `common` | 公开模块：统一返回、异常处理、分页、状态枚举、工具类等 |
-| 全组共用 | `app` | 启动聚合：后端启动入口、前端路由与布局汇总 |
 
 划分约定：
 
@@ -31,7 +30,47 @@
 - 模块之间不直接调用对方的 Mapper / 数据表，跨模块需要的数据通过对方模块提供的服务接口或 `common` 中的公开定义获取。
 - 数据库模式全组统一：建表脚本集中放在 `db/`，核心表结构、状态值和字段含义不得各模块自行定义；改表先全组确认。
 
+## 目录结构
+
+```text
+赵欣怡/ 程浩然/ 邹文豪/ 刘泽阳/ 王学鑫/ 詹天润/
+            仓库根目录下每人一个姓名文件夹，放本人负责的 java/ xml/ sql/ frontend/ 文件
+backend/    Spring Boot 单工程，后端包名 com.hotel.<模块名>（去掉连字符），src 里按模块分包
+  src/main/java/com/hotel/
+    common/                 公开模块：ApiResult、异常处理、健康检查
+    basicdata/ reservation/ frontdesk/ housekeeping/
+    pricingquery/ statisticscomplaint/
+                            每人一个包，内部分 controller/service/mapper/entity/dto
+  src/main/resources/mapper/<模块名>/   MyBatis Mapper XML
+frontend/   Vue 3 + Vite
+  src/common/               请求封装、布局
+  src/modules/<模块名>/     一人一个目录：views/ api/ routes.ts
+  src/router/               汇总各模块路由
+db/         initializeTables.sql 为六人 SQL 片段按功能拼装的总初始化文件，约定见 db/README.md
+```
+
+## 本地启动
+
+环境要求：JDK 17、Node ^22.18 或 >=24.12、pnpm 10、MySQL 8。
+
+后端（先在 MySQL 建库 `hotel_room_management`，密码用环境变量传入，不写进仓库）：
+
+```bash
+cd backend
+DB_USERNAME=root DB_PASSWORD=你的密码 ./mvnw spring-boot:run
+# 健康检查：http://localhost:8080/api/health
+```
+
+前端：
+
+```bash
+cd frontend
+pnpm install
+pnpm dev
+# http://localhost:5173 ，/api 请求自动代理到后端 8080
+```
+
 ## 当前状态
 
 - 需求分析已完成（v5），存放在课程资料仓库 `spim-myth` 的 `lis/shujvku/work-group/2/v5/`。
-- 技术选型已定（见上），项目骨架待搭建。
+- 项目骨架已搭建：后端单工程分包、前端按模块分目录、每模块一个占位页和 ping 接口；业务代码待各模块填充，建表 SQL 待 E-R 转关系模式定版。

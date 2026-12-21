@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 詹天润（statistics-complaint）的 MyBatis Mapper XML 放在这里，namespace 对应整体工程的 mapper 接口。 -->
+<mapper namespace="com.hotel.statisticscomplaint.mapper.StatisticsComplaintMapper">
+</mapper>
