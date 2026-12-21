@@ -1,6 +1,82 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 程浩然（reservation）的 MyBatis Mapper XML 放在这里，namespace 对应整体工程的 mapper 接口。 -->
 <mapper namespace="com.hotel.reservation.mapper.ReservationMapper">
+
+    <!-- 可预订数量 = 启用客房数 - 时段重叠的有效预订房间数 - 时段重叠的在住用房数 -->
+    <sql id="availabilitySelect">
+        SELECT t.room_type_id, t.type_name, t.base_price, t.capacity,
+               (SELECT COUNT(*) FROM room r
+                 WHERE r.room_type_id = t.room_type_id AND r.status = 'ENABLED') AS total_rooms,
+               COALESCE((SELECT SUM(rv.room_count) FROM reservation rv
+                 WHERE rv.room_type_id = t.room_type_id AND rv.status = 'BOOKED'
+                   AND rv.planned_check_in &lt; #{end} AND rv.planned_check_out &gt; #{start}), 0) AS reserved_rooms,
+               (SELECT COUNT(*) FROM room_use ru JOIN room r2 ON r2.room_id = ru.room_id
+                 WHERE r2.room_type_id = t.room_type_id
+                   AND ru.start_time &lt; #{end}
+                   AND (ru.end_time IS NULL OR ru.end_time &gt; #{start})) AS occupied_rooms
+        FROM room_type t
+        WHERE t.status = 'ENABLED'
+    </sql>
+
+    <select id="listAvailability" resultType="com.hotel.reservation.entity.Availability">
+        SELECT a.*, (a.total_rooms - a.reserved_rooms - a.occupied_rooms) AS available_rooms
+        FROM (<include refid="availabilitySelect"/>
+        <if test="roomTypeId != null">AND t.room_type_id = #{roomTypeId}</if>
+        ) a ORDER BY a.room_type_id
+    </select>
+
+    <select id="findAvailability" resultType="com.hotel.reservation.entity.Availability">
+        SELECT a.*, (a.total_rooms - a.reserved_rooms - a.occupied_rooms) AS available_rooms
+        FROM (<include refid="availabilitySelect"/> AND t.room_type_id = #{roomTypeId}) a
+    </select>
+
+    <select id="listReservations" resultType="com.hotel.reservation.entity.Reservation">
+        SELECT rv.reservation_id, rv.customer_id, c.name AS customer_name,
+               rv.room_type_id, t.type_name AS room_type_name, rv.room_count,
+               rv.planned_check_in, rv.planned_check_out, rv.hold_deadline,
+               rv.status, rv.created_at
+        FROM reservation rv
+        JOIN customer c ON c.customer_id = rv.customer_id
+        JOIN room_type t ON t.room_type_id = rv.room_type_id
+        <where>
+            <if test="keyword != null and keyword != ''">
+                (c.name LIKE CONCAT('%', #{keyword}, '%')
+                 OR CAST(rv.reservation_id AS CHAR) = #{keyword})
+            </if>
+            <if test="status != null and status != ''">AND rv.status = #{status}</if>
+            <if test="customerId != null">AND rv.customer_id = #{customerId}</if>
+            <if test="start != null">AND rv.planned_check_out &gt; #{start}</if>
+            <if test="end != null">AND rv.planned_check_in &lt; #{end}</if>
+        </where>
+        ORDER BY rv.planned_check_in DESC
+    </select>
+
+    <select id="findById" resultType="com.hotel.reservation.entity.Reservation">
+        SELECT rv.reservation_id, rv.customer_id, c.name AS customer_name,
+               rv.room_type_id, t.type_name AS room_type_name, rv.room_count,
+               rv.planned_check_in, rv.planned_check_out, rv.hold_deadline,
+               rv.status, rv.created_at
+        FROM reservation rv
+        JOIN customer c ON c.customer_id = rv.customer_id
+        JOIN room_type t ON t.room_type_id = rv.room_type_id
+        WHERE rv.reservation_id = #{reservationId}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="reservationId">
+        INSERT INTO reservation (customer_id, room_type_id, room_count,
+                                 planned_check_in, planned_check_out, hold_deadline, status)
+        VALUES (#{customerId}, #{roomTypeId}, #{roomCount},
+                #{plannedCheckIn}, #{plannedCheckOut}, #{holdDeadline}, 'BOOKED')
+    </insert>
+
+    <update id="cancel">
+        UPDATE reservation SET status = 'CANCELLED'
+        WHERE reservation_id = #{reservationId} AND status = 'BOOKED'
+    </update>
+
+    <update id="expireOverdue">
+        UPDATE reservation SET status = 'EXPIRED'
+        WHERE status = 'BOOKED' AND hold_deadline &lt;= #{now}
+    </update>
 </mapper>
