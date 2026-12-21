@@ -1,0 +1,22 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { request } from '../../frontend/src/common/api/request'
+
+const status = ref('正在检查后端模块状态…')
+
+onMounted(async () => {
+  try {
+    status.value = await request<string>('/api/front-desk/ping')
+  } catch {
+    status.value = '后端未启动或接口不可用'
+  }
+})
+</script>
+
+<template>
+  <section>
+    <h2>前台管理</h2>
+    <p>负责人：邹文豪。本页为模块骨架占位，业务页面在本模块 views/ 下继续添加。</p>
+    <p>{{ status }}</p>
+  </section>
+</template>

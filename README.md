@@ -33,7 +33,9 @@
 ## 目录结构
 
 ```text
-backend/    Spring Boot 单工程，后端包名 com.hotel.<模块名>（去掉连字符）
+赵欣怡/ 程浩然/ 邹文豪/ 刘泽阳/ 王学鑫/ 詹天润/
+            仓库根目录下每人一个姓名文件夹，放本人负责的 java/ xml/ sql/ frontend/ 文件
+backend/    Spring Boot 单工程，后端包名 com.hotel.<模块名>（去掉连字符），src 里按模块分包
   src/main/java/com/hotel/
     common/                 公开模块：ApiResult、异常处理、健康检查
     basicdata/ reservation/ frontdesk/ housekeeping/
@@ -44,7 +46,7 @@ frontend/   Vue 3 + Vite
   src/common/               请求封装、布局
   src/modules/<模块名>/     一人一个目录：views/ api/ routes.ts
   src/router/               汇总各模块路由
-db/         建表脚本集中放，约定见 db/README.md
+db/         initializeTables.sql 为六人 SQL 片段按功能拼装的总初始化文件，约定见 db/README.md
 ```
 
 ## 本地启动
