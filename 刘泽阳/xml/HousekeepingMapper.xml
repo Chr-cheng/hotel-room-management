@@ -1,6 +1,65 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
-<!-- 刘泽阳（housekeeping）的 MyBatis Mapper XML 放在这里，namespace 对应整体工程的 mapper 接口。 -->
 <mapper namespace="com.hotel.housekeeping.mapper.HousekeepingMapper">
+
+    <sql id="taskSelect">
+        SELECT ht.task_id, ht.room_id, r.room_no, r.clean_status, ht.check_in_id,
+               ht.task_type, ht.task_date, ht.status, ht.assignee_id,
+               u.real_name AS assignee_name, ht.created_at, ht.completed_at
+        FROM housekeeping_task ht
+        JOIN room r ON r.room_id = ht.room_id
+        LEFT JOIN sys_user u ON u.user_id = ht.assignee_id
+    </sql>
+
+    <select id="listTasks" resultType="com.hotel.housekeeping.entity.HousekeepingTask">
+        <include refid="taskSelect"/>
+        <where>
+            <if test="status != null and status != ''">ht.status = #{status}</if>
+            <if test="taskType != null and taskType != ''">AND ht.task_type = #{taskType}</if>
+            <if test="taskDate != null">AND ht.task_date = #{taskDate}</if>
+            <if test="assigneeId != null">AND ht.assignee_id = #{assigneeId}</if>
+        </where>
+        ORDER BY ht.task_date DESC, ht.task_id DESC
+    </select>
+
+    <select id="findById" resultType="com.hotel.housekeeping.entity.HousekeepingTask">
+        <include refid="taskSelect"/> WHERE ht.task_id = #{taskId}
+    </select>
+
+    <insert id="insertTask" useGeneratedKeys="true" keyProperty="taskId">
+        INSERT INTO housekeeping_task (room_id, check_in_id, task_type, task_date, status, assignee_id)
+        VALUES (#{roomId}, #{checkInId}, #{taskType}, #{taskDate}, 'PENDING', #{assigneeId})
+    </insert>
+
+    <update id="assign">
+        UPDATE housekeeping_task SET assignee_id = #{assigneeId}
+        WHERE task_id = #{taskId} AND status != 'DONE'
+    </update>
+    <update id="start">
+        UPDATE housekeeping_task SET status = 'PROCESSING'
+        WHERE task_id = #{taskId} AND status = 'PENDING'
+    </update>
+    <update id="complete">
+        UPDATE housekeeping_task SET status = 'DONE', completed_at = NOW()
+        WHERE task_id = #{taskId} AND status != 'DONE'
+    </update>
+    <update id="markRoomClean">
+        UPDATE room SET clean_status = 'CLEAN' WHERE room_id = #{roomId}
+    </update>
+    <select id="countPendingCleanTasks" resultType="int">
+        SELECT COUNT(*) FROM housekeeping_task
+        WHERE room_id = #{roomId} AND task_id != #{excludeTaskId}
+          AND task_type IN ('CLEAN', 'DAILY_CLEAN') AND status != 'DONE'
+    </select>
+
+    <insert id="generateDailyCleanTasks">
+        INSERT IGNORE INTO housekeeping_task (room_id, check_in_id, task_type, task_date, status)
+        SELECT DISTINCT ru.room_id, ru.check_in_id, 'DAILY_CLEAN', #{taskDate}, 'PENDING'
+        FROM room_use ru WHERE ru.end_time IS NULL
+    </insert>
+    <update id="markStayingRoomsDirty">
+        UPDATE room SET clean_status = 'DIRTY'
+        WHERE room_id IN (SELECT room_id FROM room_use WHERE end_time IS NULL)
+    </update>
 </mapper>
