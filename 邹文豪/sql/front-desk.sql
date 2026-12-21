@@ -47,7 +47,7 @@ CREATE TABLE room_use (
     KEY idx_room_use_room_time (room_id, start_time, end_time),
     CONSTRAINT fk_room_use_check_in FOREIGN KEY (check_in_id) REFERENCES check_in (check_in_id),
     CONSTRAINT fk_room_use_room FOREIGN KEY (room_id) REFERENCES room (room_id),
-    CONSTRAINT ck_room_use_time CHECK (end_time IS NULL OR end_time > start_time),
+    CONSTRAINT ck_room_use_time CHECK (end_time IS NULL OR end_time >= start_time),
     CONSTRAINT ck_room_use_price CHECK (nightly_price >= 0),
     CONSTRAINT ck_room_use_fee CHECK (room_fee IS NULL OR room_fee >= 0)
 ) ENGINE = InnoDB COMMENT = '用房记录（换房=结束旧记录+新增新记录；用房时长为派生属性不落库）';
