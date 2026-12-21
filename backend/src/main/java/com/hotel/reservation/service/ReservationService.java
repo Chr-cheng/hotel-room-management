@@ -33,6 +33,9 @@ public class ReservationService {
     @Transactional
     public Reservation create(CreateRequest req) {
         requireValidRange(req.plannedCheckIn(), req.plannedCheckOut());
+        if (mapper.countCustomer(req.customerId()) == 0) {
+            throw new BusinessException(404, "顾客不存在");
+        }
         Availability availability = mapper.findAvailability(
                 req.plannedCheckIn(), req.plannedCheckOut(), req.roomTypeId());
         if (availability == null) {

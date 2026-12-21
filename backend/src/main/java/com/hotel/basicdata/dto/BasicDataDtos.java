@@ -2,6 +2,7 @@ package com.hotel.basicdata.dto;
 
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
@@ -34,7 +35,7 @@ public final class BasicDataDtos {
 
     public record CustomerRequest(
             @NotBlank @Size(max = 50) String name,
-            @NotBlank @Size(max = 20) String phone,
+            @NotBlank @Pattern(regexp = "^1[3-9]\\d{9}$", message = "手机号格式不正确") String phone,
             @Size(max = 18) String idCardNo,
             @NotBlank String memberLevel) {
     }

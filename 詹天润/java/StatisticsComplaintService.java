@@ -89,6 +89,13 @@ public class StatisticsComplaintService {
         if (!COMPLAINT_STATUSES.contains(req.status())) {
             throw new BusinessException("投诉状态不合法");
         }
+        Complaint existing = mapper.findComplaint(complaintId);
+        if (existing == null) {
+            throw new BusinessException(404, "投诉单不存在");
+        }
+        if ("DONE".equals(existing.getStatus())) {
+            throw new BusinessException(409, "投诉已处理完成，不能再变更状态");
+        }
         if ("DONE".equals(req.status()) && (req.result() == null || req.result().isBlank())) {
             throw new BusinessException("处理完成时必须填写处理结果");
         }

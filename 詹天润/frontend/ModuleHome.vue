@@ -34,8 +34,8 @@ async function load() {
 async function run(fn: () => Promise<unknown>, okText = '') {
   try {
     await fn()
-    message.value = okText
     await load()
+    message.value = okText
   } catch (e) {
     message.value = e instanceof Error ? e.message : '操作失败'
   }
@@ -44,6 +44,22 @@ function roomState(r: RoomStatus): string {
   if (r.status !== 'ENABLED') return '停用'
   if (r.occupied) return `在住（${r.guestName ?? ''}）`
   return r.cleanStatus === 'CLEAN' ? '可入住空房（净房）' : '空房待清洁（脏房）'
+}
+function submitComplaint() {
+  if (!form.content.trim()) {
+    message.value = '投诉内容不能为空'
+    return
+  }
+  return run(() => createComplaint(
+    { customerId: form.customerId, content: form.content }), '投诉已登记')
+}
+function submitHandle(complaintId: number) {
+  if (!handle.result.trim()) {
+    message.value = '处理完成时必须填写处理结果'
+    return
+  }
+  return run(() => handleComplaint(complaintId,
+    { handlerId: handle.handlerId, status: 'DONE', result: handle.result }), '投诉已处理')
 }
 onMounted(async () => {
   await load()
@@ -103,8 +119,7 @@ onMounted(async () => {
     </table>
 
     <h3>顾客投诉</h3>
-    <form @submit.prevent="run(() => createComplaint(
-      { customerId: form.customerId, content: form.content }), '投诉已登记')">
+    <form @submit.prevent="submitComplaint">
       <label>顾客 <select v-model="form.customerId">
         <option v-for="o in customers" :key="o.id" :value="o.id">{{ o.label }}</option></select></label>
       <label>内容 <input v-model="form.content" placeholder="投诉内容" /></label>
@@ -126,8 +141,7 @@ onMounted(async () => {
           <td>
             <button v-if="c.status === 'PENDING'" @click="run(() => handleComplaint(c.complaintId,
               { handlerId: handle.handlerId, status: 'PROCESSING' }), '已受理')">受理</button>
-            <button v-if="c.status !== 'DONE'" @click="run(() => handleComplaint(c.complaintId,
-              { handlerId: handle.handlerId, status: 'DONE', result: handle.result }), '投诉已处理')">
+            <button v-if="c.status !== 'DONE'" @click="submitHandle(c.complaintId)">
               完成处理</button>
           </td>
         </tr>

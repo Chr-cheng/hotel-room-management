@@ -34,11 +34,30 @@ async function load() {
 async function run(fn: () => Promise<unknown>, okText = '') {
   try {
     await fn()
-    message.value = okText
     await load()
+    message.value = okText
   } catch (e) {
     message.value = e instanceof Error ? e.message : '操作失败'
   }
+}
+function submitRule() {
+  if (!form.startDate || !form.endDate) {
+    message.value = '先选规则的开始和结束日期'
+    return
+  }
+  if (form.endDate < form.startDate) {
+    message.value = '结束日期不能早于开始日期'
+    return
+  }
+  if (String(form.nightlyPrice).trim() === '' || Number(form.nightlyPrice) < 0) {
+    message.value = '每晚房价不能为负数'
+    return
+  }
+  return run(() => createRule({
+    roomTypeId: form.roomTypeId, startDate: form.startDate, endDate: form.endDate,
+    memberLevel: form.memberLevel || null,
+    nightlyPrice: Number(form.nightlyPrice), priority: Number(form.priority),
+  }), '规则已添加')
 }
 onMounted(async () => {
   await load()
@@ -60,11 +79,7 @@ onMounted(async () => {
     <p v-if="message">{{ message }}</p>
 
     <h3>房价规则</h3>
-    <form @submit.prevent="run(() => createRule({
-      roomTypeId: form.roomTypeId, startDate: form.startDate, endDate: form.endDate,
-      memberLevel: form.memberLevel || null,
-      nightlyPrice: Number(form.nightlyPrice), priority: Number(form.priority),
-    }), '规则已添加')">
+    <form @submit.prevent="submitRule">
       <label>房型 <select v-model="form.roomTypeId">
         <option v-for="o in roomTypes" :key="o.id" :value="o.id">{{ o.label }}</option></select></label>
       <label>开始 <input v-model="form.startDate" type="date" /></label>
