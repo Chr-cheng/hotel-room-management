@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hotel.frontdesk.mapper.FrontDeskMapper">
+
+    <select id="listCheckIns" resultType="com.hotel.frontdesk.entity.FrontDeskEntities$CheckIn">
+        SELECT ci.check_in_id, ci.customer_id, c.name AS customer_name, ci.reservation_id,
+               ci.check_in_time, ci.expected_check_out, ci.actual_check_out, ci.status,
+               ci.settlement_amount,
+               (SELECT GROUP_CONCAT(r.room_no ORDER BY r.room_no SEPARATOR ',')
+                  FROM room_use ru JOIN room r ON r.room_id = ru.room_id
+                 WHERE ru.check_in_id = ci.check_in_id AND ru.end_time IS NULL) AS room_nos
+        FROM check_in ci JOIN customer c ON c.customer_id = ci.customer_id
+        <where>
+            <if test="status != null and status != ''">ci.status = #{status}</if>
+            <if test="keyword != null and keyword != ''">
+                AND (c.name LIKE CONCAT('%', #{keyword}, '%')
+                     OR CAST(ci.check_in_id AS CHAR) = #{keyword})
+            </if>
+        </where>
+        ORDER BY ci.check_in_time DESC
+    </select>
+
+    <select id="findCheckIn" resultType="com.hotel.frontdesk.entity.FrontDeskEntities$CheckIn">
+        SELECT ci.check_in_id, ci.customer_id, c.name AS customer_name, ci.reservation_id,
+               ci.check_in_time, ci.expected_check_out, ci.actual_check_out, ci.status,
+               ci.settlement_amount
+        FROM check_in ci JOIN customer c ON c.customer_id = ci.customer_id
+        WHERE ci.check_in_id = #{checkInId}
+    </select>
+
+    <insert id="insertCheckIn" useGeneratedKeys="true" keyProperty="checkInId">
+        INSERT INTO check_in (customer_id, reservation_id, check_in_time, expected_check_out, status)
+        VALUES (#{customerId}, #{reservationId}, #{checkInTime}, #{expectedCheckOut}, 'STAYING')
+    </insert>
+    <insert id="insertGuest">
+        INSERT IGNORE INTO check_in_guest (check_in_id, customer_id) VALUES (#{checkInId}, #{customerId})
+    </insert>
+    <update id="markReservationCheckedIn">
+        UPDATE reservation SET status = 'CHECKED_IN'
+        WHERE reservation_id = #{reservationId} AND status = 'BOOKED'
+    </update>
+    <select id="findReservationStatus" resultType="java.lang.String">
+        SELECT status FROM reservation WHERE reservation_id = #{reservationId}
+    </select>
+    <select id="findCustomerMemberLevel" resultType="java.lang.String">
+        SELECT member_level FROM customer WHERE customer_id = #{customerId}
+    </select>
+
+    <select id="countAssignableRoom" resultType="int">
+        SELECT COUNT(*) FROM room r
+        WHERE r.room_id = #{roomId} AND r.status = 'ENABLED' AND r.clean_status = 'CLEAN'
+          AND NOT EXISTS (SELECT 1 FROM room_use ru
+                           WHERE ru.room_id = r.room_id AND ru.end_time IS NULL)
+    </select>
+    <select id="findRoomTypeId" resultType="java.lang.Long">
+        SELECT room_type_id FROM room WHERE room_id = #{roomId}
+    </select>
+    <select id="findNightlyPrice" resultType="java.math.BigDecimal">
+        SELECT COALESCE(
+            (SELECT nightly_price FROM price_rule
+              WHERE room_type_id = #{roomTypeId} AND member_level = #{memberLevel}
+                AND start_date &lt;= #{date} AND end_date &gt;= #{date}
+              ORDER BY priority DESC, rule_id DESC LIMIT 1),
+            (SELECT nightly_price FROM price_rule
+              WHERE room_type_id = #{roomTypeId} AND member_level IS NULL
+                AND start_date &lt;= #{date} AND end_date &gt;= #{date}
+              ORDER BY priority DESC, rule_id DESC LIMIT 1),
+            (SELECT base_price FROM room_type WHERE room_type_id = #{roomTypeId}))
+    </select>
+
+    <insert id="insertRoomUse" useGeneratedKeys="true" keyProperty="roomUseId">
+        INSERT INTO room_use (check_in_id, room_id, start_time, nightly_price)
+        VALUES (#{checkInId}, #{roomId}, #{startTime}, #{nightlyPrice})
+    </insert>
+    <select id="listRoomUses" resultType="com.hotel.frontdesk.entity.FrontDeskEntities$RoomUse">
+        SELECT ru.room_use_id, ru.check_in_id, ru.room_id, r.room_no,
+               ru.start_time, ru.end_time, ru.nightly_price, ru.room_fee
+        FROM room_use ru JOIN room r ON r.room_id = ru.room_id
+        WHERE ru.check_in_id = #{checkInId} ORDER BY ru.start_time
+    </select>
+    <select id="findActiveRoomUse" resultType="com.hotel.frontdesk.entity.FrontDeskEntities$RoomUse">
+        SELECT ru.room_use_id, ru.check_in_id, ru.room_id, r.room_no,
+               ru.start_time, ru.end_time, ru.nightly_price, ru.room_fee
+        FROM room_use ru JOIN room r ON r.room_id = ru.room_id
+        WHERE ru.check_in_id = #{checkInId} AND ru.room_id = #{roomId} AND ru.end_time IS NULL
+    </select>
+    <update id="endRoomUse">
+        UPDATE room_use SET end_time = #{endTime}, room_fee = #{roomFee}
+        WHERE room_use_id = #{roomUseId} AND end_time IS NULL
+    </update>
+    <update id="markRoomDirty">
+        UPDATE room SET clean_status = 'DIRTY' WHERE room_id = #{roomId}
+    </update>
+    <insert id="insertHousekeepingTask">
+        INSERT IGNORE INTO housekeeping_task (room_id, check_in_id, task_type, task_date, status)
+        VALUES (#{roomId}, #{checkInId}, #{taskType}, #{taskDate}, 'PENDING')
+    </insert>
+
+    <insert id="insertPayment" useGeneratedKeys="true" keyProperty="paymentId">
+        INSERT INTO payment (check_in_id, reservation_id, payment_type, amount, pay_method)
+        VALUES (#{checkInId}, #{reservationId}, #{paymentType}, #{amount}, #{payMethod})
+    </insert>
+    <select id="listPayments" resultType="com.hotel.frontdesk.entity.FrontDeskEntities$Payment">
+        SELECT payment_id, check_in_id, reservation_id, payment_type, amount, pay_method, paid_at
+        FROM payment WHERE check_in_id = #{checkInId} ORDER BY paid_at
+    </select>
+
+    <select id="findGoodsPrice" resultType="java.math.BigDecimal">
+        SELECT sale_price FROM goods WHERE goods_id = #{goodsId} AND status = 'ENABLED'
+    </select>
+    <update id="decreaseGoodsStock">
+        UPDATE goods SET stock_qty = stock_qty - #{quantity}
+        WHERE goods_id = #{goodsId} AND stock_qty &gt;= #{quantity}
+    </update>
+    <insert id="insertConsumption" useGeneratedKeys="true" keyProperty="consumptionId">
+        INSERT INTO consumption (check_in_id, goods_id, quantity, unit_price)
+        VALUES (#{checkInId}, #{goodsId}, #{quantity}, #{unitPrice})
+    </insert>
+    <select id="listConsumptions" resultType="com.hotel.frontdesk.entity.FrontDeskEntities$Consumption">
+        SELECT cs.consumption_id, cs.check_in_id, cs.goods_id, g.goods_name,
+               cs.quantity, cs.unit_price, cs.amount, cs.consumed_at
+        FROM consumption cs JOIN goods g ON g.goods_id = cs.goods_id
+        WHERE cs.check_in_id = #{checkInId} ORDER BY cs.consumed_at
+    </select>
+
+    <update id="extendCheckIn">
+        UPDATE check_in SET expected_check_out = #{expectedCheckOut}
+        WHERE check_in_id = #{checkInId} AND status = 'STAYING'
+    </update>
+    <update id="checkout">
+        UPDATE check_in SET status = 'CHECKED_OUT', actual_check_out = #{actualCheckOut},
+               settlement_amount = #{settlementAmount}
+        WHERE check_in_id = #{checkInId} AND status = 'STAYING'
+    </update>
+</mapper>
