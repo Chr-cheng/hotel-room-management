@@ -64,7 +64,36 @@ function startEdit(row: Row) {
   if (active.value.resource === 'users') form.password = ''
 }
 
+const OPTIONAL: Record<string, string[]> = {
+  users: ['phone'], roles: ['description'], customers: ['idCardNo'],
+}
+function validate(): string {
+  for (const f of active.value.fields) {
+    const v = form[f.key]
+    const empty = v === undefined || v === null || String(v).trim() === ''
+    const optional = (OPTIONAL[active.value.resource] ?? []).includes(f.key)
+      || (f.key === 'password' && editingId.value != null)
+    if (empty && !optional) return `${f.label}不能为空`
+    if (empty) continue
+    if (f.type === 'number') {
+      const n = Number(v)
+      if (Number.isNaN(n)) return `${f.label}必须是数字`
+      if (f.key === 'capacity' && n <= 0) return `${f.label}必须大于 0`
+      if (n < 0) return `${f.label}不能为负数`
+    }
+    if (f.key === 'password' && String(v).length < 6) return '密码至少 6 位'
+    if (f.key === 'phone' && active.value.resource === 'customers'
+        && !/^1[3-9]\d{9}$/.test(String(v))) return '电话格式不正确'
+  }
+  return ''
+}
+
 async function submit() {
+  const problem = validate()
+  if (problem) {
+    message.value = problem
+    return
+  }
   const body: Row = {}
   active.value.fields.forEach((f) => {
     body[f.key] = f.type === 'number' ? Number(form[f.key]) : form[f.key]
