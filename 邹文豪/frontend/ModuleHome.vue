@@ -56,7 +56,9 @@ function submitExtend() {
     message.value = '先选续住到的时间'
     return
   }
-  return run(() => extendStay(selected!.checkInId, `${action.extendTo}:00`), '续住成功')
+  const checkInId = selected.value?.checkInId
+  if (!checkInId) return
+  return run(() => extendStay(checkInId, `${action.extendTo}:00`), '续住成功')
 }
 async function select(row: CheckIn) {
   selected.value = row
