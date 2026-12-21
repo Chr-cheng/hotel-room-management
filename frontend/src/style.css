@@ -1,3 +1,142 @@
+/* 宾馆客房管理系统 全局样式
+   设计取向：前台工作台，克制、耐看、信息密度优先。
+   暖纸底色 + 深松绿主色，不用渐变、不用玻璃拟态、不用夸张阴影。 */
+:root {
+  --paper: #f7f5f0;
+  --surface: #fffdf9;
+  --ink: #26231e;
+  --ink-2: #5c564c;
+  --line: #e3ddd1;
+  --line-strong: #cfc6b4;
+  --pine: #1f5c4d;
+  --pine-dark: #17463b;
+  --pine-tint: #e7efec;
+  --amber: #9a6a1f;
+  --amber-tint: #f6ecd9;
+  --red: #a83a32;
+  --red-tint: #f7e6e3;
+  --radius: 8px;
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #1f2937; background: #f6f7f9; }
+
+body {
+  margin: 0;
+  font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--paper);
+  font-variant-numeric: tabular-nums;
+}
+
 a { color: inherit; text-decoration: none; }
+::selection { background: var(--pine-tint); }
+
+/* ---------- 标题与段落 ---------- */
+.main h2 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  margin: 4px 0 6px;
+}
+.main h3 {
+  font-size: 15px;
+  font-weight: 650;
+  margin: 28px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--line);
+}
+.main > section > p:first-of-type,
+.hint { color: var(--ink-2); margin: 0 0 4px; }
+.error {
+  color: var(--red);
+  background: var(--red-tint);
+  border: 1px solid #e8c4bf;
+  border-radius: var(--radius);
+  padding: 8px 12px;
+}
+
+/* ---------- 表单 ---------- */
+form, .main p { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+label { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
+
+input, select, textarea {
+  font: inherit;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  padding: 6px 9px;
+  min-height: 34px;
+}
+input::placeholder, textarea::placeholder { color: #a39a89; }
+input:focus, select:focus, textarea:focus {
+  outline: 2px solid var(--pine);
+  outline-offset: 1px;
+  border-color: var(--pine);
+}
+input[type="checkbox"] { min-height: auto; accent-color: var(--pine); }
+
+/* ---------- 按钮 ---------- */
+button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--pine);
+  background: var(--pine);
+  color: #fff;
+  border-radius: 6px;
+  padding: 6px 14px;
+  min-height: 34px;
+  transition: background-color 120ms ease-out;
+}
+button:hover { background: var(--pine-dark); }
+button:active { background: var(--pine-dark); }
+button:focus-visible { outline: 2px solid var(--pine); outline-offset: 2px; }
+button:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* 表格内的操作按钮降为描边样式，避免整行都是实心块 */
+td button {
+  background: transparent;
+  color: var(--pine);
+  border-color: var(--line-strong);
+  padding: 3px 10px;
+  min-height: 28px;
+  margin-right: 6px;
+}
+td button:hover { background: var(--pine-tint); border-color: var(--pine); }
+
+/* 页签类按钮（基础数据的资源切换） */
+button.active {
+  background: var(--pine-dark);
+  border-color: var(--pine-dark);
+}
+
+/* ---------- 表格 ---------- */
+table {
+  border-collapse: collapse;
+  width: 100%;
+  max-width: 1080px;
+  margin: 12px 0 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+th, td {
+  border-bottom: 1px solid var(--line);
+  padding: 8px 12px;
+  text-align: left;
+  vertical-align: middle;
+}
+thead th {
+  background: var(--pine-tint);
+  color: var(--pine-dark);
+  font-weight: 650;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--line-strong);
+}
+tbody tr:nth-child(even) { background: #faf7f1; }
+tbody tr:hover { background: var(--pine-tint); }
+tbody tr:last-child td { border-bottom: none; }
+td { color: var(--ink); }
