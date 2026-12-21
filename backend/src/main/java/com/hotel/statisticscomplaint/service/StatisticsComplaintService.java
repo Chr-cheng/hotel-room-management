@@ -89,6 +89,9 @@ public class StatisticsComplaintService {
         if (!COMPLAINT_STATUSES.contains(req.status())) {
             throw new BusinessException("投诉状态不合法");
         }
+        if (req.handlerId() != null && mapper.countUser(req.handlerId()) == 0) {
+            throw new BusinessException(404, "处理人不存在");
+        }
         Complaint existing = mapper.findComplaint(complaintId);
         if (existing == null) {
             throw new BusinessException(404, "投诉单不存在");
