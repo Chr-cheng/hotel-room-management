@@ -5,6 +5,7 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.validation.FieldError;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -63,8 +64,15 @@ public class GlobalExceptionHandler {
             case "Positive" -> label + "必须大于 0";
             case "DecimalMin", "Min" -> label + "不能小于允许的最小值";
             case "Size" -> label + "长度不合法";
+            case "Pattern" -> label + "格式不正确";
             default -> label + "不合法";
         };
+    }
+
+    /** 请求体格式错误（如日期为空拼出的 ":00"）返回 400，而不是 500。 */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ApiResult<Void> handleUnreadable(HttpMessageNotReadableException e) {
+        return ApiResult.fail(400, "参数格式不正确，请检查日期等字段是否填写完整");
     }
 
     @ExceptionHandler(Exception.class)

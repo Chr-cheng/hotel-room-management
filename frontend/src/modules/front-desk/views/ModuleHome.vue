@@ -40,12 +40,23 @@ async function run(fn: () => Promise<unknown>, okText: string) {
   }
 }
 function submitCheckIn() {
+  if (!form.expectedCheckOut) {
+    message.value = '先选预计离店时间'
+    return
+  }
   return run(() => createCheckIn({
     customerId: form.customerId,
     reservationId: form.reservationId || null,
     roomIds: [form.roomId],
     expectedCheckOut: `${form.expectedCheckOut}:00`,
   }), '入住办理成功')
+}
+function submitExtend() {
+  if (!action.extendTo) {
+    message.value = '先选续住到的时间'
+    return
+  }
+  return run(() => extendStay(selected!.checkInId, `${action.extendTo}:00`), '续住成功')
 }
 async function select(row: CheckIn) {
   selected.value = row
@@ -131,7 +142,7 @@ onMounted(async () => {
       </p>
       <p>
         续住到 <input v-model="action.extendTo" type="datetime-local" />
-        <button @click="run(() => extendStay(selected!.checkInId, `${action.extendTo}:00`), '续住成功')">续住</button>
+        <button @click="submitExtend">续住</button>
         <button @click="run(async () => { bill = await checkout(selected!.checkInId, action.payMethod); selected = null }, '退房结算完成')">
           退房结算</button>
       </p>
