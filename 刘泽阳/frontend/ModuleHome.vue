@@ -31,8 +31,8 @@ async function load() {
 async function run(fn: () => Promise<unknown>, okText: string) {
   try {
     await fn()
-    message.value = okText
     await load()
+    message.value = okText
   } catch (e) {
     message.value = e instanceof Error ? e.message : '操作失败'
   }
