@@ -40,6 +40,35 @@ async function run(fn: () => Promise<unknown>, okText = '') {
     message.value = e instanceof Error ? e.message : '操作失败'
   }
 }
+function submitRule() {
+  if (!form.startDate || !form.endDate) {
+    message.value = '先选规则的开始和结束日期'
+    return
+  }
+  return run(() => createRule({
+    roomTypeId: form.roomTypeId, startDate: form.startDate, endDate: form.endDate,
+    memberLevel: form.memberLevel || null,
+    nightlyPrice: Number(form.nightlyPrice), priority: Number(form.priority),
+  }), '规则已添加')
+}
+function submitQuote() {
+  if (!quoteForm.date) {
+    message.value = '先选试算日期'
+    return
+  }
+  return run(async () => {
+    quoteResult.value = await quote(quoteForm.roomTypeId, quoteForm.date, quoteForm.memberLevel)
+  })
+}
+function submitOccupancy() {
+  if (!occForm.start || !occForm.end) {
+    message.value = '先选统计的开始和结束日期'
+    return
+  }
+  return run(async () => {
+    occupancyResult.value = await occupancy(occForm.start, occForm.end)
+  })
+}
 onMounted(async () => {
   await load()
   try {
@@ -60,11 +89,7 @@ onMounted(async () => {
     <p v-if="message">{{ message }}</p>
 
     <h3>房价规则</h3>
-    <form @submit.prevent="run(() => createRule({
-      roomTypeId: form.roomTypeId, startDate: form.startDate, endDate: form.endDate,
-      memberLevel: form.memberLevel || null,
-      nightlyPrice: Number(form.nightlyPrice), priority: Number(form.priority),
-    }), '规则已添加')">
+    <form @submit.prevent="submitRule">
       <label>房型 <select v-model="form.roomTypeId">
         <option v-for="o in roomTypes" :key="o.id" :value="o.id">{{ o.label }}</option></select></label>
       <label>开始 <input v-model="form.startDate" type="date" /></label>
@@ -88,8 +113,7 @@ onMounted(async () => {
     </table>
 
     <h3>房价试算</h3>
-    <form @submit.prevent="run(async () => {
-      quoteResult = await quote(quoteForm.roomTypeId, quoteForm.date, quoteForm.memberLevel) })">
+    <form @submit.prevent="submitQuote">
       <label>房型 <select v-model="quoteForm.roomTypeId">
         <option v-for="o in roomTypes" :key="o.id" :value="o.id">{{ o.label }}</option></select></label>
       <label>日期 <input v-model="quoteForm.date" type="date" /></label>
@@ -103,8 +127,7 @@ onMounted(async () => {
     </form>
 
     <h3>入住率</h3>
-    <form @submit.prevent="run(async () => {
-      occupancyResult = await occupancy(occForm.start, occForm.end) })">
+    <form @submit.prevent="submitOccupancy">
       <label>开始 <input v-model="occForm.start" type="date" /></label>
       <label>结束（不含） <input v-model="occForm.end" type="date" /></label>
       <button type="submit">统计</button>
