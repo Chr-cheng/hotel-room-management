@@ -43,6 +43,10 @@ async function queryAvailability() {
   }
 }
 async function submit() {
+  if (!form.plannedCheckIn || !form.plannedCheckOut) {
+    message.value = '先选计划到店和离店时间'
+    return
+  }
   try {
     await createReservation({
       customerId: form.customerId, roomTypeId: form.roomTypeId,
