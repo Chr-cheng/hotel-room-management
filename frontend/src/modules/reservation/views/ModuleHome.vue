@@ -47,6 +47,14 @@ async function submit() {
     message.value = '先选计划到店和离店时间'
     return
   }
+  if (form.plannedCheckOut <= form.plannedCheckIn) {
+    message.value = '离店时间必须晚于到店时间'
+    return
+  }
+  if (!Number.isInteger(Number(form.roomCount)) || Number(form.roomCount) < 1) {
+    message.value = '预订间数必须大于 0'
+    return
+  }
   try {
     await createReservation({
       customerId: form.customerId, roomTypeId: form.roomTypeId,

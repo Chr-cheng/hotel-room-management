@@ -32,20 +32,63 @@ async function load() {
 async function run(fn: () => Promise<unknown>, okText: string) {
   try {
     await fn()
-    message.value = okText
     await load()
+    message.value = okText
     if (selected.value) bill.value = await getBill(selected.value.checkInId)
   } catch (e) {
     message.value = e instanceof Error ? e.message : '操作失败'
   }
 }
 function submitCheckIn() {
+  if (!form.expectedCheckOut) {
+    message.value = '先选预计离店时间'
+    return
+  }
   return run(() => createCheckIn({
     customerId: form.customerId,
     reservationId: form.reservationId || null,
     roomIds: [form.roomId],
     expectedCheckOut: `${form.expectedCheckOut}:00`,
   }), '入住办理成功')
+}
+function submitPayment() {
+  if (!(Number(action.amount) > 0)) {
+    message.value = '金额必须大于 0'
+    return
+  }
+  const checkInId = selected.value?.checkInId
+  if (!checkInId) return
+  return run(() => addPayment(checkInId,
+    { paymentType: action.paymentType, amount: Number(action.amount), payMethod: action.payMethod }), '收款登记成功')
+}
+function submitConsumption() {
+  if (!Number.isInteger(Number(action.quantity)) || Number(action.quantity) < 1) {
+    message.value = '数量必须大于 0'
+    return
+  }
+  const checkInId = selected.value?.checkInId
+  if (!checkInId) return
+  return run(() => addConsumption(checkInId,
+    { goodsId: action.goodsId, quantity: Number(action.quantity) }), '消费登记成功')
+}
+function submitChangeRoom() {
+  if (!(Number(action.fromRoomId) > 0)) {
+    message.value = '先填原房间编号'
+    return
+  }
+  const checkInId = selected.value?.checkInId
+  if (!checkInId) return
+  return run(() => changeRoom(checkInId,
+    { fromRoomId: Number(action.fromRoomId), toRoomId: action.toRoomId }), '换房成功')
+}
+function submitExtend() {
+  if (!action.extendTo) {
+    message.value = '先选续住到的时间'
+    return
+  }
+  const checkInId = selected.value?.checkInId
+  if (!checkInId) return
+  return run(() => extendStay(checkInId, `${action.extendTo}:00`), '续住成功')
 }
 async function select(row: CheckIn) {
   selected.value = row
@@ -109,29 +152,24 @@ onMounted(async () => {
           <option value="WECHAT">微信</option><option value="ALIPAY">支付宝</option>
           <option value="CASH">现金</option><option value="CARD">刷卡</option>
         </select>
-        <button @click="run(() => addPayment(selected!.checkInId,
-          { paymentType: action.paymentType, amount: Number(action.amount), payMethod: action.payMethod }), '收款登记成功')">
-          登记收款</button>
+        <button @click="submitPayment">登记收款</button>
       </p>
       <p>
         <select v-model="action.goodsId">
           <option v-for="o in goods" :key="o.id" :value="o.id">{{ o.label }}</option>
         </select>
         <input v-model="action.quantity" type="number" min="1" />
-        <button @click="run(() => addConsumption(selected!.checkInId,
-          { goodsId: action.goodsId, quantity: Number(action.quantity) }), '消费登记成功')">
-          登记消费</button>
+        <button @click="submitConsumption">登记消费</button>
       </p>
       <p>
         换房：从房间编号 <input v-model="action.fromRoomId" type="number" />
         到 <select v-model="action.toRoomId">
           <option v-for="o in rooms" :key="o.id" :value="o.id">{{ o.label }}</option></select>
-        <button @click="run(() => changeRoom(selected!.checkInId,
-          { fromRoomId: Number(action.fromRoomId), toRoomId: action.toRoomId }), '换房成功')">换房</button>
+        <button @click="submitChangeRoom">换房</button>
       </p>
       <p>
         续住到 <input v-model="action.extendTo" type="datetime-local" />
-        <button @click="run(() => extendStay(selected!.checkInId, `${action.extendTo}:00`), '续住成功')">续住</button>
+        <button @click="submitExtend">续住</button>
         <button @click="run(async () => { bill = await checkout(selected!.checkInId, action.payMethod); selected = null }, '退房结算完成')">
           退房结算</button>
       </p>
