@@ -27,6 +27,8 @@ public interface ReservationMapper {
 
     Reservation findById(@Param("reservationId") Long reservationId);
 
+    int countCustomer(@Param("customerId") Long customerId);
+
     int insert(Reservation reservation);
 
     int cancel(@Param("reservationId") Long reservationId);

@@ -79,4 +79,7 @@
         UPDATE reservation SET status = 'EXPIRED'
         WHERE status = 'BOOKED' AND hold_deadline &lt;= #{now}
     </update>
+    <select id="countCustomer" resultType="int">
+        SELECT COUNT(*) FROM customer WHERE customer_id = #{customerId}
+    </select>
 </mapper>
