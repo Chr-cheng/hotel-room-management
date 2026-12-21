@@ -23,10 +23,30 @@ import { RouterLink, RouterView } from 'vue-router'
 
 <style scoped>
 .layout { display: flex; min-height: 100vh; }
-.sidebar { width: 220px; padding: 20px 16px; background: #111827; color: #f9fafb; }
-.sidebar h1 { font-size: 18px; margin: 0 0 20px; }
-.sidebar nav { display: flex; flex-direction: column; gap: 8px; }
-.sidebar a { padding: 8px 10px; border-radius: 6px; }
-.sidebar a.router-link-active { background: #374151; }
-.main { flex: 1; padding: 24px; }
+.sidebar {
+  width: 216px; flex-shrink: 0;
+  padding: 24px 14px;
+  background: #1c2b26; color: #e8ece9;
+}
+.sidebar h1 {
+  font-size: 17px; font-weight: 650; letter-spacing: 0.04em;
+  margin: 0 8px 24px; padding-bottom: 16px;
+  border-bottom: 1px solid #31463e;
+}
+.sidebar nav { display: flex; flex-direction: column; gap: 4px; }
+.sidebar a {
+  padding: 9px 12px; border-radius: 6px; color: #c3cec8;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+.sidebar a:hover { background: #26382f; color: #fff; }
+.sidebar a.router-link-active { background: #2e4a3f; color: #fff; font-weight: 600; }
+.main { flex: 1; padding: 28px 36px 48px; min-width: 0; }
+@media (max-width: 760px) {
+  .layout { flex-direction: column; }
+  .sidebar { width: auto; padding: 16px; }
+  .sidebar h1 { margin-bottom: 12px; padding-bottom: 10px; }
+  .sidebar nav { flex-direction: row; flex-wrap: wrap; }
+  .main { padding: 20px 16px 40px; }
+  table { display: block; overflow-x: auto; }
+}
 </style>

@@ -156,11 +156,3 @@ onMounted(load)
   </section>
 </template>
 
-<style scoped>
-nav button.active { font-weight: bold; }
-table { border-collapse: collapse; margin: 12px 0; }
-th, td { border: 1px solid #ccc; padding: 4px 8px; }
-label { display: inline-block; margin-right: 12px; }
-.error { color: #c00; }
-.hint { color: #888; }
-</style>
